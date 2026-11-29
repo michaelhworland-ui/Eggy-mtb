@@ -444,6 +444,9 @@ function frame(t){
  let dt=Math.min((t-last)/1000||0,.025);
  last=t;update(dt);draw();requestAnimationFrame(frame);
 }
+reset();
+started = false;
+document.getElementById("help").style.display = "block";
 requestAnimationFrame(frame);
 })();
 </script>
