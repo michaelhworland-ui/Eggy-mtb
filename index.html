@@ -1,1 +1,432 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EGG MTB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font-family:Arial;background:#75d8ff;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:absolute;top:9px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;gap:4px}
+.badge{background:#fff;padding:9px 11px;border-radius:14px;font-weight:bold;font-size:13px}
+#controls{position:absolute;bottom:15px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:end;gap:5px}
+.group{display:flex;flex-wrap:wrap;gap:6px;max-width:50%}
+button{background:#24639f;color:white;border:2px solid white;border-radius:13px;padding:12px 9px;font-weight:bold;font-size:12px;box-shadow:0 5px #123b65;touch-action:none}
+button:active{transform:translateY(4px);box-shadow:0 1px #123b65}
+#restart{position:absolute;top:60px;right:10px}
+#message{position:absolute;top:95px;width:100%;text-align:center;color:white;font-weight:bold;font-size:23px;text-shadow:2px 2px 3px #333;pointer-events:none}
+</style>
+</head>
+<body>
 
+<canvas id="game"></canvas>
+
+<div id="hud">
+ <div class="badge">🥚 EGG MTB</div>
+ <div class="badge" id="distance">0 m</div>
+ <div class="badge" id="score">⭐ 0</div>
+ <div class="badge" id="state">READY</div>
+</div>
+
+<button id="restart" onclick="resetGame()">↻ RESET</button>
+<div id="message">LET'S RIDE!</div>
+
+<div id="controls">
+ <div class="group">
+  <button data-key="gas">GAS</button>
+  <button data-key="brake">BRAKE</button>
+  <button data-key="back">LEAN ◀</button>
+  <button data-key="front">LEAN ▶</button>
+ </div>
+ <div class="group">
+  <button data-trick="superman">SUPERMAN</button>
+  <button data-trick="indian">INDIAN AIR</button>
+  <button data-trick="cancan">CAN-CAN</button>
+  <button data-trick="nacnac">NAC-NAC</button>
+  <button data-trick="whip">WHIP</button>
+  <button data-trick="backflip">BACKFLIP</button>
+  <button data-trick="frontflip">FRONTFLIP</button>
+  <button data-trick="spin">360</button>
+ </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let W=0,H=0,groundBase=0;
+function resize(){
+ W=canvas.width=innerWidth*devicePixelRatio;
+ H=canvas.height=innerHeight*devicePixelRatio;
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ W=innerWidth;H=innerHeight;
+ groundBase=H*.70;
+}
+resize();
+addEventListener("resize",resize);
+
+const input={gas:false,brake:false,back:false,front:false};
+
+let bike,score,distance,camera,combo,airTime;
+let currentTrick="",trickTimer=0;
+let running=true;
+
+function hill(x){
+ return groundBase
+ +Math.sin(x*.004)*42
+ +Math.sin(x*.011)*19
+ +Math.sin(x*.022)*7;
+}
+
+function resetGame(){
+ bike={
+  x:120,y:hill(120)-32,
+  vx:0,vy:0,angle:0,
+  spin:0,frontSpring:0,rearSpring:0,
+  onGround:true
+ };
+ score=0;distance=0;camera=0;combo=0;airTime=0;
+ currentTrick="";trickTimer=0;
+ running=true;
+ document.getElementById("message").textContent="LET'S RIDE!";
+}
+resetGame();
+
+document.querySelectorAll("[data-key]").forEach(button=>{
+ const key=button.dataset.key;
+ button.addEventListener("pointerdown",e=>{
+  e.preventDefault();input[key]=true;
+ });
+ ["pointerup","pointercancel","pointerleave"].forEach(event=>{
+  button.addEventListener(event,()=>input[key]=false);
+ });
+});
+
+addEventListener("keydown",e=>{
+ if(e.key==="ArrowRight"||e.key==="d")input.gas=true;
+ if(e.key==="ArrowLeft"||e.key==="a")input.brake=true;
+ if(e.key==="ArrowUp"||e.key==="w")input.back=true;
+ if(e.key==="ArrowDown"||e.key==="s")input.front=true;
+});
+addEventListener("keyup",e=>{
+ if(e.key==="ArrowRight"||e.key==="d")input.gas=false;
+ if(e.key==="ArrowLeft"||e.key==="a")input.brake=false;
+ if(e.key==="ArrowUp"||e.key==="w")input.back=false;
+ if(e.key==="ArrowDown"||e.key==="s")input.front=false;
+});
+
+const trickScores={
+ superman:300,indian:250,cancan:350,nacnac:350,
+ whip:200,backflip:250,frontflip:250,spin:300
+};
+
+function doTrick(name){
+ if(!running||bike.onGround)return;
+ currentTrick=name;
+ trickTimer=1.5;
+ combo++;
+ score+=trickScores[name]*combo;
+ document.getElementById("message").textContent=
+ name.toUpperCase()+"! +"+trickScores[name]*combo;
+}
+
+document.querySelectorAll("[data-trick]").forEach(button=>{
+ button.addEventListener("pointerdown",e=>{
+  e.preventDefault();doTrick(button.dataset.trick);
+ });
+});
+
+function wheel(x,y,r){
+ ctx.fillStyle="#253746";
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#eaf5fa";ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle="#9dbbc8";ctx.lineWidth=1.5;
+ for(let i=0;i<8;i++){
+  let a=i*Math.PI/4;
+  ctx.beginPath();ctx.moveTo(x,y);
+  ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+  ctx.stroke();
+ }
+ ctx.fillStyle="#f5f5f5";
+ ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+}
+
+function drawEgg(x,y,angle){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(angle);
+
+ // Arms
+ ctx.strokeStyle="#bd904b";
+ ctx.lineWidth=4;
+ ctx.lineCap="round";
+ ctx.beginPath();
+ ctx.moveTo(-9,5);ctx.lineTo(-19,13);
+ ctx.moveTo(9,5);ctx.lineTo(19,9);
+ ctx.stroke();
+
+ // Egg body
+ ctx.fillStyle="#fff0bc";
+ ctx.strokeStyle="#b78b45";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.ellipse(0,0,14,20,0,0,Math.PI*2);
+ ctx.fill();ctx.stroke();
+
+ // Helmet
+ ctx.fillStyle="#ed493c";
+ ctx.beginPath();
+ ctx.arc(0,-8,15,Math.PI,Math.PI*2);
+ ctx.lineTo(14,-7);ctx.lineTo(-14,-7);
+ ctx.fill();
+
+ // Helmet stripe
+ ctx.strokeStyle="#ffcf45";
+ ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(-9,-17);ctx.lineTo(9,-17);ctx.stroke();
+
+ // Eyes
+ ctx.fillStyle="#273746";
+ ctx.beginPath();
+ ctx.arc(-5,-3,2,0,7);
+ ctx.arc(5,-3,2,0,7);
+ ctx.fill();
+
+ // Smile
+ ctx.strokeStyle="#704a32";
+ ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.arc(0,3,4,0.2,2.9);ctx.stroke();
+
+ // Legs
+ ctx.strokeStyle="#bd904b";
+ ctx.lineWidth=4;
+ ctx.beginPath();
+ ctx.moveTo(-5,17);ctx.lineTo(-10,27);
+ ctx.moveTo(5,17);ctx.lineTo(10,27);
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function drawBike(){
+ const x=bike.x-camera;
+ const y=bike.y;
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(bike.angle);
+
+ const rear={x:-30,y:12};
+ const front={x:31,y:12};
+ const seat={x:-9,y:-17};
+ const head={x:17,y:-18};
+ const crank={x:0,y:4};
+
+ // Rear shock and fork
+ ctx.strokeStyle="#ffcb3d";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ ctx.moveTo(rear.x,rear.y);
+ ctx.lineTo(-8,-3+bike.rearSpring);
+ ctx.moveTo(head.x,head.y);
+ ctx.lineTo(front.x,front.y+bike.frontSpring);
+ ctx.stroke();
+
+ // Frame
+ ctx.strokeStyle="#e84d3c";
+ ctx.lineWidth=5;
+ ctx.lineJoin="round";
+ ctx.beginPath();
+ ctx.moveTo(rear.x,rear.y);
+ ctx.lineTo(seat.x,seat.y);
+ ctx.lineTo(crank.x,crank.y);
+ ctx.lineTo(rear.x,rear.y);
+ ctx.moveTo(seat.x,seat.y);
+ ctx.lineTo(head.x,head.y);
+ ctx.lineTo(front.x,front.y);
+ ctx.lineTo(crank.x,crank.y);
+ ctx.stroke();
+
+ // Handlebar and seat
+ ctx.strokeStyle="#263746";
+ ctx.lineWidth=4;
+ ctx.beginPath();
+ ctx.moveTo(seat.x-8,seat.y-3);
+ ctx.lineTo(seat.x+8,seat.y-3);
+ ctx.moveTo(head.x,head.y);
+ ctx.lineTo(head.x+12,head.y-7);
+ ctx.stroke();
+
+ // Wheels
+ wheel(rear.x,rear.y,14);
+ wheel(front.x,front.y,14);
+
+ // Rider: egg is on the bike!
+ drawEgg(0,-48,currentTrick==="superman"?-.6:
+ currentTrick==="indian"?.5:0);
+
+ ctx.restore();
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+
+ // Sky
+ let sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,"#59c9ff");
+ sky.addColorStop(1,"#b9efff");
+ ctx.fillStyle=sky;
+ ctx.fillRect(0,0,W,H);
+
+ // Clouds
+ ctx.fillStyle="#ffffffcc";
+ for(let i=0;i<7;i++){
+  let x=((i*220-camera*.18)%(W+200)+W+200)%(W+200)-70;
+  let y=100+(i%3)*55;
+  ctx.beginPath();
+  ctx.arc(x,y,23,0,7);
+  ctx.arc(x+25,y-12,29,0,7);
+  ctx.arc(x+51,y,23,0,7);
+  ctx.fill();
+ }
+
+ // Distant hills
+ ctx.fillStyle="#9acb8b";
+ ctx.beginPath();ctx.moveTo(0,H);
+ for(let x=0;x<=W;x+=5){
+  ctx.lineTo(x,hill(camera+x)+55);
+ }
+ ctx.lineTo(W,H);ctx.fill();
+
+ // Main green hills
+ ctx.fillStyle="#54a85d";
+ ctx.beginPath();ctx.moveTo(0,H);
+ for(let x=0;x<=W;x+=3){
+  ctx.lineTo(x,hill(camera+x));
+ }
+ ctx.lineTo(W,H);ctx.fill();
+
+ // Trail outline
+ ctx.strokeStyle="#347d43";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ for(let x=0;x<=W;x+=3){
+  let y=hill(camera+x);
+  if(x===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+ }
+ ctx.stroke();
+
+ // Bike and egg
+ drawBike();
+
+ // Trick label
+ if(currentTrick&&trickTimer>0){
+  ctx.fillStyle="white";
+  ctx.font="bold 24px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(currentTrick.toUpperCase()+"!",W/2,155);
+ }
+}
+
+function update(dt){
+ if(!running)return;
+
+ let oldGround=hill(bike.x)-32;
+ let wasGrounded=bike.onGround;
+
+ // Acceleration
+ if(input.gas)bike.vx+=390*dt;
+ if(input.brake)bike.vx-=480*dt;
+ bike.vx*=Math.pow(.985,dt*60);
+ bike.vx=Math.max(-30,Math.min(420,bike.vx));
+
+ // Jump and gravity
+ bike.vy+=1050*dt;
+ bike.x+=bike.vx*dt;
+ bike.y+=bike.vy*dt;
+
+ let ground=hill(bike.x)-32;
+ bike.onGround=false;
+
+ if(bike.y>=ground){
+  let impact=Math.abs(bike.vy);
+  bike.y=ground;
+  bike.vy=0;
+  bike.onGround=true;
+
+  // Functional spring compression and rebound
+  bike.frontSpring=Math.min(17,bike.frontSpring+impact*.012);
+  bike.rearSpring=Math.min(17,bike.rearSpring+impact*.012);
+
+  if(!wasGrounded&&airTime>.2){
+   if(impact<450){
+    document.getElementById("message").textContent="PERFECT LANDING!";
+    score+=100*combo;
+   }else{
+    combo=0;
+    document.getElementById("message").textContent="WOBBLY LANDING!";
+   }
+   airTime=0;
+  }
+ }
+
+ if(!bike.onGround)airTime+=dt;
+
+ bike.frontSpring*=Math.pow(.88,dt*60);
+ bike.rearSpring*=Math.pow(.90,dt*60);
+
+ // Follow the hills
+ let slope=(hill(bike.x+5)-hill(bike.x-5))/10;
+ if(bike.onGround){
+  let target=Math.atan(slope);
+  bike.angle+=(target-bike.angle)*Math.min(1,dt*8);
+ }
+
+ // Lean controls
+ if(input.back)bike.angle-=2.3*dt;
+ if(input.front)bike.angle+=2.3*dt;
+
+ // Tricks
+ if(trickTimer>0){
+  trickTimer-=dt;
+  if(currentTrick==="backflip")bike.angle-=5*dt;
+  if(currentTrick==="frontflip")bike.angle+=5*dt;
+  if(currentTrick==="spin")bike.angle+=6*dt;
+  if(currentTrick==="whip")bike.angle+=Math.sin(trickTimer*12)*dt*2;
+ }else{
+  currentTrick="";
+ }
+
+ if(bike.onGround){
+  bike.angle=Math.max(-1.3,Math.min(1.3,bike.angle));
+ }
+
+ camera=Math.max(0,bike.x-W*.38);
+ distance=Math.floor(bike.x/10);
+
+ document.getElementById("distance").textContent=distance+" m";
+ document.getElementById("score").textContent="⭐ "+score;
+ document.getElementById("state").textContent=
+ bike.onGround?"RIDING":"AIRBORNE";
+
+ if(bike.y>H+100){
+  running=false;
+  document.getElementById("message").textContent="🥚 CRACK! TAP RESET!";
+ }
+}
+
+let last=0;
+function loop(time){
+ let dt=Math.min((time-last)/1000||0,.025);
+ last=time;
+ update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+```
