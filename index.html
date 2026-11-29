@@ -4,428 +4,448 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>EGG MTB</title>
+<title>EGG MTB - Mountain Mayhem</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;font-family:Arial;background:#75d8ff;touch-action:none}
-canvas{display:block;width:100vw;height:100dvh}
-#hud{position:absolute;top:9px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;gap:4px}
-.badge{background:#fff;padding:9px 11px;border-radius:14px;font-weight:bold;font-size:13px}
-#controls{position:absolute;bottom:15px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:end;gap:5px}
-.group{display:flex;flex-wrap:wrap;gap:6px;max-width:50%}
-button{background:#24639f;color:white;border:2px solid white;border-radius:13px;padding:12px 9px;font-weight:bold;font-size:12px;box-shadow:0 5px #123b65;touch-action:none}
-button:active{transform:translateY(4px);box-shadow:0 1px #123b65}
-#restart{position:absolute;top:60px;right:10px}
-#message{position:absolute;top:95px;width:100%;text-align:center;color:white;font-weight:bold;font-size:23px;text-shadow:2px 2px 3px #333;pointer-events:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#83d8f5;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#top{position:absolute;top:9px;left:8px;right:8px;display:flex;justify-content:space-between;gap:5px;pointer-events:none}
+.pill{background:white;border:2px solid white;border-radius:13px;padding:7px 9px;color:#17324a;font-weight:900;font-size:12px;box-shadow:0 3px 0 #24618a55}
+#trickLabel{position:absolute;top:65px;left:0;right:0;text-align:center;font-size:25px;font-weight:1000;color:white;text-shadow:0 3px 0 #17466b;pointer-events:none}
+#controls{position:absolute;bottom:10px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:end;gap:5px}
+.pad{display:grid;gap:6px}
+#ride{grid-template-columns:repeat(2,65px)}
+#tricks{grid-template-columns:repeat(3,minmax(55px,78px))}
+button{border:2px solid white;border-radius:13px;background:linear-gradient(#3289ca,#14568e);color:white;font-weight:950;font-size:11px;padding:10px 3px;min-height:43px;box-shadow:0 5px 0 #103b63;touch-action:none}
+button:active,.held{transform:translateY(4px);box-shadow:0 1px #103b63}
+#ride button{min-height:53px}
+#restart{position:absolute;right:10px;top:58px;background:linear-gradient(#ffdc65,#ee9b22);color:#4d3511}
+#help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffffff2;color:#17324a;border:3px solid white;border-radius:22px;padding:20px;width:min(88vw,390px);text-align:center;box-shadow:0 12px 35px #163c5966}
+#help h1{font-size:30px;margin:0 0 5px}
+#help p{font-weight:bold}
+#start{background:linear-gradient(#ffdc65,#ee9b22);color:#4d3511;font-size:17px;padding:12px 25px}
+@media(max-width:430px){
+ #tricks{grid-template-columns:repeat(3,minmax(52px,1fr));gap:5px}
+ #ride{grid-template-columns:repeat(2,minmax(48px,1fr));gap:5px}
+ #controls{gap:5px}
+}
 </style>
 </head>
 <body>
-
 <canvas id="game"></canvas>
 
-<div id="hud">
- <div class="badge">🥚 EGG MTB</div>
- <div class="badge" id="distance">0 m</div>
- <div class="badge" id="score">⭐ 0</div>
- <div class="badge" id="state">READY</div>
+<div id="top">
+ <div class="pill">🥚 EGG MTB</div>
+ <div class="pill" id="meters">0 m</div>
+ <div class="pill" id="score">⭐ 0</div>
+ <div class="pill" id="combo">x1</div>
 </div>
 
-<button id="restart" onclick="resetGame()">↻ RESET</button>
-<div id="message">LET'S RIDE!</div>
+<div id="trickLabel"></div>
+<button id="restart">↻ RESET</button>
 
 <div id="controls">
- <div class="group">
-  <button data-key="gas">GAS</button>
-  <button data-key="brake">BRAKE</button>
-  <button data-key="back">LEAN ◀</button>
-  <button data-key="front">LEAN ▶</button>
+ <div class="pad" id="ride">
+  <button data-hold="gas">▲ GAS</button>
+  <button data-hold="brake">▼ BRAKE</button>
+  <button data-hold="leanBack">LEAN ◀</button>
+  <button data-hold="leanFront">LEAN ▶</button>
  </div>
- <div class="group">
-  <button data-trick="superman">SUPERMAN</button>
-  <button data-trick="indian">INDIAN AIR</button>
-  <button data-trick="cancan">CAN-CAN</button>
-  <button data-trick="nacnac">NAC-NAC</button>
-  <button data-trick="whip">WHIP</button>
-  <button data-trick="backflip">BACKFLIP</button>
-  <button data-trick="frontflip">FRONTFLIP</button>
-  <button data-trick="spin">360</button>
+ <div class="pad" id="tricks">
+  <button data-trick="SUPERMAN">SUPERMAN</button>
+  <button data-trick="INDIAN AIR">INDIAN AIR</button>
+  <button data-trick="CAN-CAN">CAN-CAN</button>
+  <button data-trick="NAC-NAC">NAC-NAC</button>
+  <button data-trick="WHIP">WHIP</button>
+  <button data-trick="BACKFLIP">BACKFLIP</button>
+  <button data-trick="FRONTFLIP">FRONTFLIP</button>
+  <button data-trick="360">360 SPIN</button>
+  <button data-trick="NO HANDER">NO HANDER</button>
  </div>
+</div>
+
+<div id="help">
+ <h1>🥚 EGG MTB</h1>
+ <p>MOUNTAIN MAYHEM</p>
+ <p>Ride the hills, launch into the air and land tricks to score points!</p>
+ <button id="start">START RIDING!</button>
+ <p><small>Hold GAS to accelerate. Lean to balance. Tricks work in the air.</small></p>
 </div>
 
 <script>
+(()=>{
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let w,h,dpr;
 
-let W=0,H=0,groundBase=0;
 function resize(){
- W=canvas.width=innerWidth*devicePixelRatio;
- H=canvas.height=innerHeight*devicePixelRatio;
- ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
- W=innerWidth;H=innerHeight;
- groundBase=H*.70;
+ dpr=Math.min(devicePixelRatio||1,2);
+ w=innerWidth;h=innerHeight;
+ canvas.width=w*dpr;canvas.height=h*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-resize();
-addEventListener("resize",resize);
+addEventListener("resize",resize);resize();
 
-const input={gas:false,brake:false,back:false,front:false};
+const input={gas:false,brake:false,leanBack:false,leanFront:false};
+let bike,egg,camera,score,meters,combo,airTime;
+let activeTrick="",trickTime=0,gameOver=false,started=false;
+let toast="",toastTime=0,last=0;
 
-let bike,score,distance,camera,combo,airTime;
-let currentTrick="",trickTimer=0;
-let running=true;
-
-function hill(x){
- return groundBase
- +Math.sin(x*.004)*42
- +Math.sin(x*.011)*19
- +Math.sin(x*.022)*7;
+function ground(x){
+ return h*.70
+ +Math.sin(x*.0035)*37
+ +Math.sin(x*.008)*16
+ +Math.sin(x*.017)*5
+ +Math.max(0,Math.sin(x*.0014+1.7))*15;
 }
 
-function resetGame(){
+function reset(){
  bike={
-  x:120,y:hill(120)-32,
-  vx:0,vy:0,angle:0,
-  spin:0,frontSpring:0,rearSpring:0,
-  onGround:true
+  x:110,y:ground(110)-36,
+  vx:0,vy:0,angle:0,angVel:0,
+  front:0,rear:0,wheelSpin:0,onGround:true
  };
- score=0;distance=0;camera=0;combo=0;airTime=0;
- currentTrick="";trickTimer=0;
- running=true;
- document.getElementById("message").textContent="LET'S RIDE!";
+ egg={lean:0};
+ camera=0;score=0;meters=0;combo=1;airTime=0;
+ activeTrick="";trickTime=0;gameOver=false;started=true;
+ toast="";toastTime=0;
+ $("help").style.display="none";
+ $("trickLabel").textContent="";
 }
-resetGame();
 
-document.querySelectorAll("[data-key]").forEach(button=>{
- const key=button.dataset.key;
- button.addEventListener("pointerdown",e=>{
-  e.preventDefault();input[key]=true;
- });
- ["pointerup","pointercancel","pointerleave"].forEach(event=>{
-  button.addEventListener(event,()=>input[key]=false);
- });
+$("start").onclick=reset;
+$("restart").onclick=reset;
+
+document.querySelectorAll("[data-hold]").forEach(b=>{
+ const k=b.dataset.hold;
+ const on=e=>{e.preventDefault();input[k]=true;b.classList.add("held")};
+ const off=()=>{input[k]=false;b.classList.remove("held")};
+ b.addEventListener("pointerdown",on);
+ ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,off));
 });
 
 addEventListener("keydown",e=>{
- if(e.key==="ArrowRight"||e.key==="d")input.gas=true;
- if(e.key==="ArrowLeft"||e.key==="a")input.brake=true;
- if(e.key==="ArrowUp"||e.key==="w")input.back=true;
- if(e.key==="ArrowDown"||e.key==="s")input.front=true;
+ const map={ArrowUp:"gas",w:"gas",ArrowDown:"brake",s:"brake",ArrowLeft:"leanBack",a:"leanBack",ArrowRight:"leanFront",d:"leanFront"};
+ if(map[e.key])input[map[e.key]]=true;
 });
 addEventListener("keyup",e=>{
- if(e.key==="ArrowRight"||e.key==="d")input.gas=false;
- if(e.key==="ArrowLeft"||e.key==="a")input.brake=false;
- if(e.key==="ArrowUp"||e.key==="w")input.back=false;
- if(e.key==="ArrowDown"||e.key==="s")input.front=false;
+ const map={ArrowUp:"gas",w:"gas",ArrowDown:"brake",s:"brake",ArrowLeft:"leanBack",a:"leanBack",ArrowRight:"leanFront",d:"leanFront"};
+ if(map[e.key])input[map[e.key]]=false;
 });
 
 const trickScores={
- superman:300,indian:250,cancan:350,nacnac:350,
- whip:200,backflip:250,frontflip:250,spin:300
+ "SUPERMAN":320,"INDIAN AIR":280,"CAN-CAN":360,
+ "NAC-NAC":360,"WHIP":220,"BACKFLIP":400,
+ "FRONTFLIP":400,"360":380,"NO HANDER":250
 };
 
-function doTrick(name){
- if(!running||bike.onGround)return;
- currentTrick=name;
- trickTimer=1.5;
- combo++;
- score+=trickScores[name]*combo;
- document.getElementById("message").textContent=
- name.toUpperCase()+"! +"+trickScores[name]*combo;
+function say(s,t=1.2){
+ toast=s;toastTime=t;$("trickLabel").textContent=s;
 }
 
-document.querySelectorAll("[data-trick]").forEach(button=>{
- button.addEventListener("pointerdown",e=>{
-  e.preventDefault();doTrick(button.dataset.trick);
+function doTrick(name){
+ if(!started||gameOver||bike.onGround||trickTime>.9)return;
+ activeTrick=name;
+ trickTime=1.35;
+ combo=Math.min(combo+1,8);
+ let earned=trickScores[name]*combo;
+ score+=earned;
+ say(name+"  +"+earned,1.3);
+}
+
+document.querySelectorAll("[data-trick]").forEach(b=>{
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();doTrick(b.dataset.trick);
  });
 });
 
-function wheel(x,y,r){
- ctx.fillStyle="#253746";
- ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#eaf5fa";ctx.lineWidth=3;ctx.stroke();
- ctx.strokeStyle="#9dbbc8";ctx.lineWidth=1.5;
- for(let i=0;i<8;i++){
-  let a=i*Math.PI/4;
-  ctx.beginPath();ctx.moveTo(x,y);
-  ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
-  ctx.stroke();
- }
- ctx.fillStyle="#f5f5f5";
- ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
+function circle(x,y,r,fill,stroke="#20384a",lw=2){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fillStyle=fill;ctx.fill();
+ if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
 }
 
-function drawEgg(x,y,angle){
- ctx.save();
- ctx.translate(x,y);
- ctx.rotate(angle);
+function drawSky(){
+ let g=ctx.createLinearGradient(0,0,0,h);
+ g.addColorStop(0,"#54c7f5");
+ g.addColorStop(.65,"#b6efff");
+ g.addColorStop(1,"#e5fbff");
+ ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
 
- // Arms
- ctx.strokeStyle="#bd904b";
- ctx.lineWidth=4;
- ctx.lineCap="round";
+ circle(w*.82,h*.17,31,"#ffe58a","#fff2b7",4);
+
+ for(let layer=0;layer<2;layer++){
+  let pts=[[0,h]];
+  for(let x=0;x<=w+8;x+=8){
+   let wx=camera*(.12+layer*.12)+x;
+   let y=h*.48+layer*55+Math.sin(wx*.003+layer)*35+Math.sin(wx*.009)*15;
+   pts.push([x,y]);
+  }
+  pts.push([w,h]);
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+  ctx.fillStyle=layer?"#9ac7a0":"#80b9b5";ctx.fill();
+ }
+
+ ctx.fillStyle="#ffffffc9";
+ for(let i=0;i<6;i++){
+  let x=((i*210-camera*.12)%(w+180)+w+180)%(w+180)-70;
+  let y=80+(i%3)*58;
+  ctx.beginPath();
+  ctx.arc(x,y,19,0,Math.PI*2);
+  ctx.arc(x+23,y-12,26,0,Math.PI*2);
+  ctx.arc(x+48,y,19,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function drawTrack(){
+ let pts=[[0,h]];
+ for(let x=0;x<=w+5;x+=3)pts.push([x,ground(camera+x)]);
+ pts.push([w,h]);
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+ ctx.fillStyle="#459c4c";ctx.fill();
+
  ctx.beginPath();
- ctx.moveTo(-9,5);ctx.lineTo(-19,13);
- ctx.moveTo(9,5);ctx.lineTo(19,9);
+ for(let x=0;x<=w+5;x+=3){
+  let y=ground(camera+x);
+  if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ }
+ ctx.strokeStyle="#286d3c";ctx.lineWidth=5;ctx.stroke();
+
+ ctx.beginPath();
+ for(let x=0;x<=w+5;x+=3){
+  let y=ground(camera+x)-3;
+  if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ }
+ ctx.strokeStyle="#a4d77a";ctx.lineWidth=2;ctx.stroke();
+
+ for(let i=Math.floor(camera/95);i<Math.floor((camera+w)/95)+2;i++){
+  let x=i*95-camera,y=ground(i*95);
+  if(i%3===0){
+   ctx.fillStyle="#4d7841";ctx.beginPath();
+   ctx.moveTo(x,y-2);ctx.lineTo(x-5,y-13);
+   ctx.lineTo(x-1,y-7);ctx.lineTo(x+3,y-16);
+   ctx.lineTo(x+5,y-2);ctx.fill();
+  }
+  if(i%5===1)circle(x+18,y-4,4,"#8c9b94","#637b70",1);
+ }
+}
+
+function wheel(x,y,r,spin){
+ ctx.save();ctx.translate(x,y);ctx.rotate(spin);
+ circle(0,0,r,"#263c4d","#101f2b",3);
+ circle(0,0,r-4,"#8fa7b2","#e5f2f4",2);
+ ctx.strokeStyle="#d8e5e9";ctx.lineWidth=1.5;
+ for(let i=0;i<10;i++){
+  let a=i*Math.PI*2/10;
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.lineTo(Math.cos(a)*(r-4),Math.sin(a)*(r-4));ctx.stroke();
+ }
+ circle(0,0,3,"#f6d15a","#fff",1);
+ ctx.restore();
+}
+
+function drawEgg(x,y,rot){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+ let pose=activeTrick&&trickTime>0?activeTrick:"RIDE";
+ let arms=[[-10,8,-18,18],[10,8,18,17]];
+ let legs=[[-5,18,-13,31],[5,18,14,29]];
+
+ if(pose==="SUPERMAN"){
+  arms=[[-9,3,-27,-2],[9,3,28,-2]];
+  legs=[[-5,17,-28,20],[5,17,-25,26]];
+ }
+ if(pose==="INDIAN AIR")arms=[[-9,3,-20,-13],[9,3,21,-12]];
+ if(pose==="CAN-CAN")legs=[[-5,18,22,5],[5,18,16,32]];
+ if(pose==="NAC-NAC")legs=[[-5,18,-25,8],[5,18,16,33]];
+ if(pose==="NO HANDER")arms=[[-9,3,-24,-12],[9,3,24,-12]];
+
+ ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.strokeStyle="#d29b53";ctx.lineWidth=5;
+ ctx.beginPath();
+ arms.forEach(a=>{ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(a[2]-2,a[3]-8,a[2],a[3])});
+ legs.forEach(a=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3])});
  ctx.stroke();
 
- // Egg body
- ctx.fillStyle="#fff0bc";
- ctx.strokeStyle="#b78b45";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.ellipse(0,0,14,20,0,0,Math.PI*2);
- ctx.fill();ctx.stroke();
+ circle(arms[0][2],arms[0][3],3,"#f5f5f5","#a8753f",1);
+ circle(arms[1][2],arms[1][3],3,"#f5f5f5","#a8753f",1);
+ ctx.fillStyle="#263c4d";
+ ctx.fillRect(legs[0][2]-3,legs[0][3]-1,8,5);
+ ctx.fillRect(legs[1][2]-3,legs[1][3]-1,8,5);
 
- // Helmet
- ctx.fillStyle="#ed493c";
- ctx.beginPath();
- ctx.arc(0,-8,15,Math.PI,Math.PI*2);
- ctx.lineTo(14,-7);ctx.lineTo(-14,-7);
- ctx.fill();
+ ctx.fillStyle="#fff0bd";ctx.strokeStyle="#c79b58";ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.ellipse(0,1,14,20,0,0,Math.PI*2);ctx.fill();ctx.stroke();
 
- // Helmet stripe
- ctx.strokeStyle="#ffcf45";
- ctx.lineWidth=3;
- ctx.beginPath();ctx.moveTo(-9,-17);ctx.lineTo(9,-17);ctx.stroke();
+ circle(-8,5,2,"#f5a28d",null);
+ circle(8,5,2,"#f5a28d",null);
+ circle(-4,-2,1.8,"#25384a",null);
+ circle(4,-2,1.8,"#25384a",null);
 
- // Eyes
- ctx.fillStyle="#273746";
- ctx.beginPath();
- ctx.arc(-5,-3,2,0,7);
- ctx.arc(5,-3,2,0,7);
- ctx.fill();
+ ctx.strokeStyle="#855b3c";ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.arc(0,4,3.5,.2,2.9);ctx.stroke();
 
- // Smile
- ctx.strokeStyle="#704a32";
- ctx.lineWidth=1.5;
- ctx.beginPath();ctx.arc(0,3,4,0.2,2.9);ctx.stroke();
-
- // Legs
- ctx.strokeStyle="#bd904b";
- ctx.lineWidth=4;
- ctx.beginPath();
- ctx.moveTo(-5,17);ctx.lineTo(-10,27);
- ctx.moveTo(5,17);ctx.lineTo(10,27);
- ctx.stroke();
-
+ ctx.fillStyle="#e94d3e";
+ ctx.beginPath();ctx.arc(0,-8,15,Math.PI,Math.PI*2);
+ ctx.lineTo(15,-7);ctx.quadraticCurveTo(0,-3,-15,-7);ctx.fill();
+ ctx.fillStyle="#ffdc60";ctx.fillRect(-7,-21,14,3);
  ctx.restore();
 }
 
 function drawBike(){
- const x=bike.x-camera;
- const y=bike.y;
- ctx.save();
- ctx.translate(x,y);
- ctx.rotate(bike.angle);
+ let sx=bike.x-camera,sy=bike.y;
+ ctx.save();ctx.translate(sx,sy);ctx.rotate(bike.angle);
 
- const rear={x:-30,y:12};
- const front={x:31,y:12};
- const seat={x:-9,y:-17};
- const head={x:17,y:-18};
- const crank={x:0,y:4};
+ let rear={x:-39,y:13},front={x:40,y:13};
+ let seat={x:-13,y:-18},head={x:22,y:-21},crank={x:0,y:8};
 
- // Rear shock and fork
- ctx.strokeStyle="#ffcb3d";
- ctx.lineWidth=5;
+ ctx.fillStyle="#244b3b44";
+ ctx.beginPath();ctx.ellipse(0,23,56,7,0,0,Math.PI*2);ctx.fill();
+
+ // Suspension and fork
+ ctx.strokeStyle="#f6c747";ctx.lineWidth=5;
  ctx.beginPath();
- ctx.moveTo(rear.x,rear.y);
- ctx.lineTo(-8,-3+bike.rearSpring);
- ctx.moveTo(head.x,head.y);
- ctx.lineTo(front.x,front.y+bike.frontSpring);
+ ctx.moveTo(rear.x,rear.y);ctx.lineTo(-9,-3+bike.rear);
+ ctx.moveTo(head.x,head.y);ctx.lineTo(front.x,front.y+bike.front);
+ ctx.stroke();
+
+ ctx.strokeStyle="#283c4d";ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(-9,-3+bike.rear);ctx.lineTo(-5,-12);
+ ctx.moveTo(head.x,head.y);ctx.lineTo(front.x,front.y+bike.front);
  ctx.stroke();
 
  // Frame
- ctx.strokeStyle="#e84d3c";
- ctx.lineWidth=5;
- ctx.lineJoin="round";
+ ctx.strokeStyle="#f04d3d";ctx.lineWidth=6;ctx.lineJoin="round";
  ctx.beginPath();
- ctx.moveTo(rear.x,rear.y);
- ctx.lineTo(seat.x,seat.y);
- ctx.lineTo(crank.x,crank.y);
- ctx.lineTo(rear.x,rear.y);
- ctx.moveTo(seat.x,seat.y);
- ctx.lineTo(head.x,head.y);
- ctx.lineTo(front.x,front.y);
- ctx.lineTo(crank.x,crank.y);
+ ctx.moveTo(rear.x,rear.y);ctx.lineTo(seat.x,seat.y);
+ ctx.lineTo(crank.x,crank.y);ctx.lineTo(rear.x,rear.y);
+ ctx.moveTo(seat.x,seat.y);ctx.lineTo(head.x,head.y);
+ ctx.lineTo(front.x,front.y);ctx.lineTo(crank.x,crank.y);
  ctx.stroke();
 
- // Handlebar and seat
- ctx.strokeStyle="#263746";
- ctx.lineWidth=4;
+ ctx.strokeStyle="#ffad7e";ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(-31,9);ctx.lineTo(-12,-16);ctx.lineTo(17,-18);ctx.stroke();
+
+ // Seat, handlebars and pedals
+ ctx.strokeStyle="#182d3b";ctx.lineWidth=4;
  ctx.beginPath();
- ctx.moveTo(seat.x-8,seat.y-3);
- ctx.lineTo(seat.x+8,seat.y-3);
- ctx.moveTo(head.x,head.y);
- ctx.lineTo(head.x+12,head.y-7);
- ctx.stroke();
+ ctx.moveTo(-23,-22);ctx.lineTo(-5,-22);
+ ctx.moveTo(head.x,head.y);ctx.lineTo(34,-30);
+ ctx.moveTo(29,-30);ctx.lineTo(39,-30);
+ ctx.arc(crank.x,crank.y,7,0,Math.PI*2);
+ ctx.moveTo(-30,13);ctx.lineTo(0,8);ctx.stroke();
 
- // Wheels
- wheel(rear.x,rear.y,14);
- wheel(front.x,front.y,14);
+ ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(-5,14);ctx.lineTo(5,2);
+ ctx.moveTo(-10,14);ctx.lineTo(-1,14);
+ ctx.moveTo(1,2);ctx.lineTo(10,2);ctx.stroke();
 
- // Rider: egg is on the bike!
- drawEgg(0,-48,currentTrick==="superman"?-.6:
- currentTrick==="indian"?.5:0);
+ wheel(rear.x,rear.y,16,bike.wheelSpin);
+ wheel(front.x,front.y,16,bike.wheelSpin);
 
+ // THE EGG RIDER!
+ drawEgg(-1,-47,egg.lean);
  ctx.restore();
 }
 
 function draw(){
- ctx.clearRect(0,0,W,H);
-
- // Sky
- let sky=ctx.createLinearGradient(0,0,0,H);
- sky.addColorStop(0,"#59c9ff");
- sky.addColorStop(1,"#b9efff");
- ctx.fillStyle=sky;
- ctx.fillRect(0,0,W,H);
-
- // Clouds
- ctx.fillStyle="#ffffffcc";
- for(let i=0;i<7;i++){
-  let x=((i*220-camera*.18)%(W+200)+W+200)%(W+200)-70;
-  let y=100+(i%3)*55;
-  ctx.beginPath();
-  ctx.arc(x,y,23,0,7);
-  ctx.arc(x+25,y-12,29,0,7);
-  ctx.arc(x+51,y,23,0,7);
-  ctx.fill();
- }
-
- // Distant hills
- ctx.fillStyle="#9acb8b";
- ctx.beginPath();ctx.moveTo(0,H);
- for(let x=0;x<=W;x+=5){
-  ctx.lineTo(x,hill(camera+x)+55);
- }
- ctx.lineTo(W,H);ctx.fill();
-
- // Main green hills
- ctx.fillStyle="#54a85d";
- ctx.beginPath();ctx.moveTo(0,H);
- for(let x=0;x<=W;x+=3){
-  ctx.lineTo(x,hill(camera+x));
- }
- ctx.lineTo(W,H);ctx.fill();
-
- // Trail outline
- ctx.strokeStyle="#347d43";
- ctx.lineWidth=5;
- ctx.beginPath();
- for(let x=0;x<=W;x+=3){
-  let y=hill(camera+x);
-  if(x===0)ctx.moveTo(x,y);
-  else ctx.lineTo(x,y);
- }
- ctx.stroke();
-
- // Bike and egg
- drawBike();
-
- // Trick label
- if(currentTrick&&trickTimer>0){
-  ctx.fillStyle="white";
-  ctx.font="bold 24px Arial";
-  ctx.textAlign="center";
-  ctx.fillText(currentTrick.toUpperCase()+"!",W/2,155);
+ drawSky();drawTrack();drawBike();
+ if(toastTime>0){
+  ctx.textAlign="center";ctx.font="1000 24px Arial";
+  ctx.fillStyle="white";ctx.shadowColor="#17466b";ctx.shadowBlur=5;
+  ctx.fillText(toast,w/2,h*.22);ctx.shadowBlur=0;
  }
 }
 
 function update(dt){
- if(!running)return;
+ if(!started||gameOver)return;
 
- let oldGround=hill(bike.x)-32;
- let wasGrounded=bike.onGround;
+ let was=bike.onGround;
+ if(input.gas)bike.vx+=360*dt;
+ if(input.brake)bike.vx-=440*dt;
+ bike.vx=clamp(bike.vx*Math.pow(.989,dt*60),-35,390);
 
- // Acceleration
- if(input.gas)bike.vx+=390*dt;
- if(input.brake)bike.vx-=480*dt;
- bike.vx*=Math.pow(.985,dt*60);
- bike.vx=Math.max(-30,Math.min(420,bike.vx));
-
- // Jump and gravity
- bike.vy+=1050*dt;
+ bike.vy+=980*dt;
  bike.x+=bike.vx*dt;
  bike.y+=bike.vy*dt;
+ bike.wheelSpin+=bike.vx*dt/16;
 
- let ground=hill(bike.x)-32;
+ let gy=ground(bike.x)-36;
  bike.onGround=false;
 
- if(bike.y>=ground){
+ if(bike.y>=gy){
   let impact=Math.abs(bike.vy);
-  bike.y=ground;
-  bike.vy=0;
-  bike.onGround=true;
+  bike.y=gy;bike.vy=0;bike.onGround=true;
 
-  // Functional spring compression and rebound
-  bike.frontSpring=Math.min(17,bike.frontSpring+impact*.012);
-  bike.rearSpring=Math.min(17,bike.rearSpring+impact*.012);
+  // Spring compression and rebound
+  bike.front=Math.min(15,bike.front+impact*.014);
+  bike.rear=Math.min(15,bike.rear+impact*.014);
 
-  if(!wasGrounded&&airTime>.2){
-   if(impact<450){
-    document.getElementById("message").textContent="PERFECT LANDING!";
-    score+=100*combo;
+  if(!was&&airTime>.18){
+   if(impact<520){
+    score+=120*combo;say("CLEAN LANDING! +"+120*combo,1.4);
    }else{
-    combo=0;
-    document.getElementById("message").textContent="WOBBLY LANDING!";
+    combo=1;say("ROUGH LANDING!",1.3);
    }
-   airTime=0;
+   airTime=0;activeTrick="";trickTime=0;
   }
  }
 
+ bike.front*=Math.pow(.84,dt*60);
+ bike.rear*=Math.pow(.87,dt*60);
  if(!bike.onGround)airTime+=dt;
 
- bike.frontSpring*=Math.pow(.88,dt*60);
- bike.rearSpring*=Math.pow(.90,dt*60);
-
- // Follow the hills
- let slope=(hill(bike.x+5)-hill(bike.x-5))/10;
+ let slope=Math.atan((ground(bike.x+4)-ground(bike.x-4))/8);
  if(bike.onGround){
-  let target=Math.atan(slope);
-  bike.angle+=(target-bike.angle)*Math.min(1,dt*8);
+  bike.angVel+=(slope-bike.angle)*dt*13;
+  bike.angVel*=Math.pow(.18,dt);
+  bike.angle+=bike.angVel*dt;
  }
 
- // Lean controls
- if(input.back)bike.angle-=2.3*dt;
- if(input.front)bike.angle+=2.3*dt;
+ if(input.leanBack)bike.angVel-=3.4*dt;
+ if(input.leanFront)bike.angVel+=3.4*dt;
+ bike.angle+=bike.angVel*dt;
 
- // Tricks
- if(trickTimer>0){
-  trickTimer-=dt;
-  if(currentTrick==="backflip")bike.angle-=5*dt;
-  if(currentTrick==="frontflip")bike.angle+=5*dt;
-  if(currentTrick==="spin")bike.angle+=6*dt;
-  if(currentTrick==="whip")bike.angle+=Math.sin(trickTimer*12)*dt*2;
+ if(trickTime>0){
+  trickTime-=dt;
+  if(activeTrick==="BACKFLIP")bike.angle-=5.5*dt;
+  if(activeTrick==="FRONTFLIP")bike.angle+=5.5*dt;
+  if(activeTrick==="360")bike.angle+=6.5*dt;
+  if(activeTrick==="WHIP")bike.angle+=Math.sin(trickTime*12)*dt*2.2;
+  egg.lean=activeTrick==="SUPERMAN"?.22:activeTrick==="INDIAN AIR"?-.22:0;
  }else{
-  currentTrick="";
+  activeTrick="";
+  egg.lean+=(0-egg.lean)*dt*5;
  }
 
  if(bike.onGround){
-  bike.angle=Math.max(-1.3,Math.min(1.3,bike.angle));
+  bike.angle=clamp(bike.angle,-1.25,1.25);
+  bike.angVel*=.85;
  }
 
- camera=Math.max(0,bike.x-W*.38);
- distance=Math.floor(bike.x/10);
+ camera=Math.max(0,bike.x-w*.34);
+ meters=Math.floor(bike.x/10);
+ $("meters").textContent=meters+" m";
+ $("score").textContent="⭐ "+score;
+ $("combo").textContent="x"+combo;
 
- document.getElementById("distance").textContent=distance+" m";
- document.getElementById("score").textContent="⭐ "+score;
- document.getElementById("state").textContent=
- bike.onGround?"RIDING":"AIRBORNE";
+ if(toastTime>0){
+  toastTime-=dt;
+  if(toastTime<=0)$("trickLabel").textContent="";
+ }
 
- if(bike.y>H+100){
-  running=false;
-  document.getElementById("message").textContent="🥚 CRACK! TAP RESET!";
+ if(bike.y>h+80||Math.abs(bike.angle)>2.7){
+  gameOver=true;say("🥚 CRASH! TAP RESET",99);
  }
 }
 
-let last=0;
-function loop(time){
- let dt=Math.min((time-last)/1000||0,.025);
- last=time;
- update(dt);
- draw();
- requestAnimationFrame(loop);
+function frame(t){
+ let dt=Math.min((t-last)/1000||0,.025);
+ last=t;update(dt);draw();requestAnimationFrame(frame);
 }
-requestAnimationFrame(loop);
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
